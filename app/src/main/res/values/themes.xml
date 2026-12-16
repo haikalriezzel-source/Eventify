@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.Eventify" parent="Theme.MaterialComponents.Light.NoActionBar">
+        <item name="colorPrimary">@color/uitm_purple</item>
+        <item name="colorPrimaryVariant">@color/uitm_purple_dark</item>
+        <item name="colorOnPrimary">@color/white</item>
+        <item name="colorSecondary">@color/uitm_gold</item>
+        <item name="colorSecondaryVariant">@color/uitm_gold_dark</item>
+        <item name="colorOnSecondary">@color/text_primary</item>
+        <item name="android:statusBarColor">@color/uitm_purple_dark</item>
+        <item name="android:windowBackground">@color/bg_soft</item>
+    </style>
+
+    <style name="Theme.Eventify.Splash" parent="Theme.Eventify">
+        <item name="android:statusBarColor">@color/uitm_purple_dark</item>
+        <item name="android:windowBackground">@color/uitm_purple</item>
+    </style>
+
+    <style name="EventifyChip" parent="Widget.MaterialComponents.Chip.Choice">
+        <item name="chipBackgroundColor">@color/chip_bg_selector</item>
+        <item name="android:textColor">@color/chip_text_selector</item>
+        <item name="chipStrokeColor">@color/uitm_purple_light</item>
+        <item name="chipStrokeWidth">1dp</item>
+        <item name="chipCornerRadius">20dp</item>
+    </style>
+</resources>

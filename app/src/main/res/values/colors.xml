@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Brand: UiTM Shah Alam -->
+    <color name="uitm_purple">#4A148C</color>
+    <color name="uitm_purple_dark">#310A62</color>
+    <color name="uitm_purple_mid">#5E239D</color>
+    <color name="uitm_purple_light">#EDE7F6</color>
+    <color name="uitm_gold">#FFB300</color>
+    <color name="uitm_gold_dark">#E69A00</color>
+    <color name="uitm_gold_light">#FFF8E1</color>
+
+    <!-- Surfaces & Neutrals -->
+    <color name="bg_soft">#F6F7FB</color>
+    <color name="surface_white">#FFFFFF</color>
+    <color name="divider_color">#E5E7F0</color>
+    <color name="text_primary">#1A1B25</color>
+    <color name="text_secondary">#5E6278</color>
+    <color name="text_muted">#8E93A6</color>
+    <color name="white">#FFFFFF</color>
+    <color name="black">#000000</color>
+
+    <!-- Semantic Status Colors -->
+    <color name="status_attended_bg">#E8F5E9</color>
+    <color name="status_attended_text">#2E7D32</color>
+    <color name="status_registered_bg">#FFF3E0</color>
+    <color name="status_registered_text">#E65100</color>
+    <color name="status_full_bg">#FFEBEE</color>
+    <color name="status_full_text">#C62828</color>
+    <color name="status_info_bg">#E3F2FD</color>
+    <color name="status_info_text">#1565C0</color>
+    <color name="offline_banner_bg">#D32F2F</color>
+</resources>

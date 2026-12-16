@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Eventify</string>
+    <string name="app_tagline">Discover &amp; Join UiTM Shah Alam Events</string>
+    <string name="campus_name">UiTM Shah Alam</string>
+
+    <!--
+        Google Sign-In Web Client ID:
+        When you add app/google-services.json, the Google Services Gradle plugin
+        automatically generates @string/default_web_client_id for you.
+        The placeholder below is only a safe fallback so the project compiles
+        before google-services.json is placed in Eventify/app/.
+    -->
+    <string name="default_web_client_id_placeholder">YOUR_WEB_CLIENT_ID.apps.googleusercontent.com</string>
+
+    <!-- Navigation -->
+    <string name="nav_home">Home</string>
+    <string name="nav_map">Map</string>
+    <string name="nav_my_events">My Events</string>
+    <string name="nav_manage">Manage</string>
+    <string name="nav_profile">Profile</string>
+
+    <!-- General & Feedback -->
+    <string name="offline_banner_text">No internet connection. Showing cached data if available.</string>
+    <string name="no_internet_toast">No internet connection. Please check your network.</string>
+    <string name="loading">Loading…</string>
+    <string name="cancel">Cancel</string>
+    <string name="confirm">Confirm</string>
+    <string name="save">Save</string>
+    <string name="ok">OK</string>
+</resources>
