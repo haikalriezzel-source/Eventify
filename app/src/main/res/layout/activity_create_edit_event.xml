@@ -238,6 +238,24 @@
                         android:background="@drawable/bg_search_box"
                         android:paddingHorizontal="8dp" />
 
+                    <!-- Interactive Map Pin Picker Button -->
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnPickLocationOnMap"
+                        style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                        android:layout_width="match_parent"
+                        android:layout_height="46dp"
+                        android:layout_marginTop="10dp"
+                        android:text="Pin Location on Map"
+                        android:textAllCaps="false"
+                        android:textColor="@color/uitm_purple"
+                        android:textSize="14sp"
+                        android:textStyle="bold"
+                        app:cornerRadius="12dp"
+                        app:icon="@drawable/ic_map"
+                        app:iconGravity="textStart"
+                        app:iconTint="@color/uitm_purple"
+                        app:strokeColor="@color/uitm_purple" />
+
                     <com.google.android.material.textfield.TextInputLayout
                         style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
                         android:layout_width="match_parent"

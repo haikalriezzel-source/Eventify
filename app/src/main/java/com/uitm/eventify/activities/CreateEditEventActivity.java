@@ -3,6 +3,7 @@ package com.uitm.eventify.activities;
 import android.Manifest;
 import android.app.DatePickerDialog;
 import android.app.TimePickerDialog;
+import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.graphics.Bitmap;
 import android.net.Uri;
@@ -111,6 +112,31 @@ public class CreateEditEventActivity extends AppCompatActivity {
                 }
             });
 
+    /** Receives pinned map coordinates & place name from LocationPickerActivity. */
+    private final ActivityResultLauncher<Intent> locationPickerLauncher =
+            registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
+                if (result.getResultCode() == RESULT_OK && result.getData() != null) {
+                    Intent data = result.getData();
+                    double lat = data.getDoubleExtra(LocationPickerActivity.EXTRA_LAT, LocationUtils.UITM_SHAH_ALAM_LAT);
+                    double lng = data.getDoubleExtra(LocationPickerActivity.EXTRA_LNG, LocationUtils.UITM_SHAH_ALAM_LNG);
+                    String venueName = data.getStringExtra(LocationPickerActivity.EXTRA_VENUE_NAME);
+
+                    etLat.setText(String.format(Locale.US, "%.4f", lat));
+                    etLng.setText(String.format(Locale.US, "%.4f", lng));
+                    etLat.setError(null);
+                    etLng.setError(null);
+
+                    if (!TextUtils.isEmpty(venueName) && !venueName.startsWith("Pinned Location")) {
+                        etVenue.setText(venueName);
+                        etVenue.setError(null);
+                    } else if (TextUtils.isEmpty(getText(etVenue)) && !TextUtils.isEmpty(venueName)) {
+                        etVenue.setText(venueName);
+                        etVenue.setError(null);
+                    }
+                    Toast.makeText(this, "Location pinned from map!", Toast.LENGTH_SHORT).show();
+                }
+            });
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -123,6 +149,7 @@ public class CreateEditEventActivity extends AppCompatActivity {
         tvClearPoster = findViewById(R.id.tvClearPoster);
         MaterialButton btnCamera = findViewById(R.id.btnTakePosterPhoto);
         MaterialButton btnGallery = findViewById(R.id.btnPickPosterGallery);
+        MaterialButton btnPickLocationOnMap = findViewById(R.id.btnPickLocationOnMap);
 
         spinnerCategory = findViewById(R.id.spinnerCategory);
         spinnerVenuePreset = findViewById(R.id.spinnerVenuePreset);
@@ -145,6 +172,7 @@ public class CreateEditEventActivity extends AppCompatActivity {
         btnCamera.setOnClickListener(v -> requestCameraAndCapture());
         btnGallery.setOnClickListener(v -> galleryPickerLauncher.launch("image/*"));
         tvClearPoster.setOnClickListener(v -> clearPoster());
+        btnPickLocationOnMap.setOnClickListener(v -> openLocationPicker());
 
         setupSpinners();
         setupDateTimePickers();
@@ -159,6 +187,20 @@ public class CreateEditEventActivity extends AppCompatActivity {
             suppressVenueSelection = true;
             loadExistingEvent(editingEventId);
         }
+    }
+
+    /** Opens LocationPickerActivity so the Admin can drop a pin directly on Google Maps. */
+    private void openLocationPicker() {
+        Intent intent = new Intent(this, LocationPickerActivity.class);
+        try {
+            intent.putExtra(LocationPickerActivity.EXTRA_LAT, Double.parseDouble(getText(etLat)));
+            intent.putExtra(LocationPickerActivity.EXTRA_LNG, Double.parseDouble(getText(etLng)));
+        } catch (Exception ignored) {
+            intent.putExtra(LocationPickerActivity.EXTRA_LAT, LocationUtils.UITM_SHAH_ALAM_LAT);
+            intent.putExtra(LocationPickerActivity.EXTRA_LNG, LocationUtils.UITM_SHAH_ALAM_LNG);
+        }
+        intent.putExtra(LocationPickerActivity.EXTRA_VENUE_NAME, getText(etVenue));
+        locationPickerLauncher.launch(intent);
     }
 
     /** Populates the Category Spinner and UiTM Shah Alam Venue Preset Spinner. */

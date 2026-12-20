@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Brand: UiTM Shah Alam -->
-    <color name="uitm_purple">#4A148C</color>
-    <color name="uitm_purple_dark">#310A62</color>
-    <color name="uitm_purple_mid">#5E239D</color>
-    <color name="uitm_purple_light">#EDE7F6</color>
-    <color name="uitm_gold">#FFB300</color>
-    <color name="uitm_gold_dark">#E69A00</color>
-    <color name="uitm_gold_light">#FFF8E1</color>
+    <!-- Brand: Deep Navy & Sky Blue Theme (matching presentation slides) -->
+    <color name="uitm_purple">#0A3170</color>
+    <color name="uitm_purple_dark">#06214D</color>
+    <color name="uitm_purple_mid">#164EA6</color>
+    <color name="uitm_purple_light">#E3F2FD</color>
+    <color name="uitm_gold">#64B5F6</color>
+    <color name="uitm_gold_dark">#1E88E5</color>
+    <color name="uitm_gold_light">#D6EBFA</color>
 
     <!-- Surfaces & Neutrals -->
     <color name="bg_soft">#F6F7FB</color>

@@ -12,15 +12,15 @@
         android:fillColor="#FFFFFF"
         android:pathData="M26,28 H70 A6,6 0 0,1 76,34 V68 A6,6 0 0,1 70,74 H26 A6,6 0 0,1 20,68 V34 A6,6 0 0,1 26,28 Z" />
     <path
-        android:fillColor="#FFB300"
+        android:fillColor="#64B5F6"
         android:pathData="M20,34 A6,6 0 0,1 26,28 H70 A6,6 0 0,1 76,34 V43 H20 Z" />
     <path
-        android:fillColor="#FFB300"
+        android:fillColor="#64B5F6"
         android:pathData="M33,21 H38 V32 H33 Z" />
     <path
-        android:fillColor="#FFB300"
+        android:fillColor="#64B5F6"
         android:pathData="M58,21 H63 V32 H58 Z" />
     <path
-        android:fillColor="#4A148C"
+        android:fillColor="#0A3170"
         android:pathData="M48,48 L51.2,54.5 L58.4,55.5 L53.2,60.6 L54.4,67.8 L48,64.4 L41.6,67.8 L42.8,60.6 L37.6,55.5 L44.8,54.5 Z" />
 </vector>

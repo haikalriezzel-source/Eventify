@@ -10,17 +10,17 @@
         android:pathData="M34,34 H74 A6,6 0 0,1 80,40 V72 A6,6 0 0,1 74,78 H34 A6,6 0 0,1 28,72 V40 A6,6 0 0,1 34,34 Z" />
     <!-- Gold Top Banner -->
     <path
-        android:fillColor="#FFB300"
+        android:fillColor="#64B5F6"
         android:pathData="M28,40 A6,6 0 0,1 34,34 H74 A6,6 0 0,1 80,40 V48 H28 Z" />
     <!-- Calendar Pins -->
     <path
-        android:fillColor="#FFB300"
+        android:fillColor="#64B5F6"
         android:pathData="M40,28 H44 V38 H40 Z" />
     <path
-        android:fillColor="#FFB300"
+        android:fillColor="#64B5F6"
         android:pathData="M64,28 H68 V38 H64 Z" />
     <!-- Event Star Emblem -->
     <path
-        android:fillColor="#4A148C"
+        android:fillColor="#0A3170"
         android:pathData="M54,53 L56.8,58.7 L63,59.6 L58.5,64 L59.6,70.2 L54,67.2 L48.4,70.2 L49.5,64 L45,59.6 L51.2,58.7 Z" />
 </vector>

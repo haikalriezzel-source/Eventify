@@ -101,6 +101,11 @@
             android:windowSoftInputMode="adjustResize" />
 
         <activity
+            android:name=".activities.LocationPickerActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
             android:name=".activities.AttendeeListActivity"
             android:exported="false" />
 
