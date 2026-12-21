@@ -4,23 +4,58 @@
     android:height="96dp"
     android:viewportWidth="96"
     android:viewportHeight="96">
+
+    <!-- Clean White Circular Badge (pops on dark navy headers & splash screen) -->
     <path
         android:fillColor="#FFFFFF"
-        android:fillAlpha="0.16"
-        android:pathData="M48,48m-46,0a46,46 0,1 1,92 0a46,46 0,1 1,-92 0" />
+        android:pathData="M48,48m-44,0a44,44 0,1 1,88 0a44,44 0,1 1,-88 0" />
+
+    <!-- Outer Dark Navy Map-Pin Halo -->
+    <path
+        android:fillColor="#0D47A1"
+        android:pathData="M48,21 C64,21 74,32 74,46 C74,60 61,70 48,82 C35,70 22,60 22,46 C22,32 32,21 48,21 Z" />
+
+    <!-- Main Royal Blue Calendar-Pin Body -->
+    <path
+        android:fillColor="#1565D8"
+        android:pathData="M32,23 H64 A5,5 0,0 1,69,28 V52 C69,63 59,72 48,82 C37,72 27,63 27,52 V28 A5,5 0,0 1,32,23 Z" />
+
+    <!-- White U-Cutouts Around Top Calendar Binder Rings -->
     <path
         android:fillColor="#FFFFFF"
-        android:pathData="M26,28 H70 A6,6 0 0,1 76,34 V68 A6,6 0 0,1 70,74 H26 A6,6 0 0,1 20,68 V34 A6,6 0 0,1 26,28 Z" />
+        android:pathData="M35,23 V28 A4,4 0,0 0,43,28 V23 Z" />
     <path
-        android:fillColor="#64B5F6"
-        android:pathData="M20,34 A6,6 0 0,1 26,28 H70 A6,6 0 0,1 76,34 V43 H20 Z" />
+        android:fillColor="#FFFFFF"
+        android:pathData="M53,23 V28 A4,4 0,0 0,61,28 V23 Z" />
+
+    <!-- Top Calendar Binder Tabs -->
     <path
-        android:fillColor="#64B5F6"
-        android:pathData="M33,21 H38 V32 H33 Z" />
+        android:fillColor="#1565D8"
+        android:pathData="M37,17 A2,2 0,0 1,41,17 V27 A2,2 0,0 1,37,27 Z" />
     <path
-        android:fillColor="#64B5F6"
-        android:pathData="M58,21 H63 V32 H58 Z" />
+        android:fillColor="#1565D8"
+        android:pathData="M55,17 A2,2 0,0 1,59,17 V27 A2,2 0,0 1,55,27 Z" />
+
+    <!-- White Calendar Header Divider & Center Node Linework -->
     <path
-        android:fillColor="#0A3170"
-        android:pathData="M48,48 L51.2,54.5 L58.4,55.5 L53.2,60.6 L54.4,67.8 L48,64.4 L41.6,67.8 L42.8,60.6 L37.6,55.5 L44.8,54.5 Z" />
+        android:fillColor="#FFFFFF"
+        android:pathData="M27,34 H69 V38 H27 Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M46,38 H50 V43 H46 Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M27,52 H37 V56 H27 Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M59,52 H69 V56 H59 Z" />
+
+    <!-- White Center Map-Pin Ring -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M48,41 A13,13 0,1 1,47.99,41 Z" />
+    <path
+        android:fillColor="#1565D8"
+        android:pathData="M48,45.5 A8.5,8.5 0,1 1,47.99,45.5 Z" />
+
 </vector>
