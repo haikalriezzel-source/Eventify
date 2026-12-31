@@ -13,6 +13,7 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.google.android.material.chip.ChipGroup;
 import com.google.firebase.database.DataSnapshot;
 import com.google.firebase.database.DatabaseError;
 import com.google.firebase.database.DatabaseReference;
@@ -41,6 +42,10 @@ public class AttendeeListActivity extends AppCompatActivity {
     private ProgressBar pbAttendees;
     private AttendeeAdapter adapter;
 
+    // Full live attendee list & currently selected status filter ("All" | "Attended" | "Registered")
+    private final List<Registration> allAttendees = new ArrayList<>();
+    private String selectedFilter = "All";
+
     private DatabaseReference attendeesRef;
     private ValueEventListener attendeesListener;
 
@@ -65,6 +70,7 @@ public class AttendeeListActivity extends AppCompatActivity {
         tvEmpty = findViewById(R.id.tvAttendeesEmpty);
         pbAttendees = findViewById(R.id.pbAttendees);
         RecyclerView rvAttendees = findViewById(R.id.rvAttendees);
+        ChipGroup chipGroupFilter = findViewById(R.id.chipGroupAttendeeFilter);
 
         btnBack.setOnClickListener(v -> finish());
         tvEventTitle.setText(!TextUtils.isEmpty(eventTitle) ? eventTitle : "Campus Event");
@@ -72,6 +78,23 @@ public class AttendeeListActivity extends AppCompatActivity {
         adapter = new AttendeeAdapter();
         rvAttendees.setLayoutManager(new LinearLayoutManager(this));
         rvAttendees.setAdapter(adapter);
+
+        // Filter attendees live when Admin taps All / Attended / Registered chips
+        chipGroupFilter.setOnCheckedStateChangeListener((group, checkedIds) -> {
+            if (checkedIds.isEmpty()) {
+                selectedFilter = "All";
+            } else {
+                int checkedId = checkedIds.get(0);
+                if (checkedId == R.id.chipAttendeeAttended) {
+                    selectedFilter = "Attended";
+                } else if (checkedId == R.id.chipAttendeeRegistered) {
+                    selectedFilter = "Registered";
+                } else {
+                    selectedFilter = "All";
+                }
+            }
+            applyFilter();
+        });
 
         subscribeAttendees(eventId);
     }
@@ -102,10 +125,11 @@ public class AttendeeListActivity extends AppCompatActivity {
 
                 // Display most recently registered students at the top
                 Collections.sort(list, (a, b) -> Long.compare(b.getRegisteredAt(), a.getRegisteredAt()));
-                adapter.setAttendees(list);
+                allAttendees.clear();
+                allAttendees.addAll(list);
                 tvTotalRegistered.setText(String.valueOf(list.size()));
                 tvTotalAttended.setText(String.valueOf(attendedCount));
-                tvEmpty.setVisibility(list.isEmpty() ? View.VISIBLE : View.GONE);
+                applyFilter();
             }
 
             @Override
@@ -116,6 +140,36 @@ public class AttendeeListActivity extends AppCompatActivity {
             }
         };
         attendeesRef.addValueEventListener(attendeesListener);
+    }
+
+    /** Filters allAttendees by the selected status chip (All / Attended / Registered). */
+    private void applyFilter() {
+        List<Registration> filtered = new ArrayList<>();
+        for (Registration reg : allAttendees) {
+            if ("Attended".equals(selectedFilter)) {
+                if (reg.isAttended()) filtered.add(reg);
+            } else if ("Registered".equals(selectedFilter)) {
+                if (!reg.isAttended()) filtered.add(reg);
+            } else {
+                filtered.add(reg);
+            }
+        }
+        adapter.setAttendees(filtered);
+
+        if (filtered.isEmpty()) {
+            if ("Attended".equals(selectedFilter)) {
+                tvEmpty.setText("No students have checked in (Attended) yet.");
+            } else if ("Registered".equals(selectedFilter)) {
+                tvEmpty.setText(allAttendees.isEmpty()
+                        ? "No students have registered for this event yet."
+                        : "All registered students have already attended!");
+            } else {
+                tvEmpty.setText("No students have registered for this event yet.");
+            }
+            tvEmpty.setVisibility(View.VISIBLE);
+        } else {
+            tvEmpty.setVisibility(View.GONE);
+        }
     }
 
     @Override

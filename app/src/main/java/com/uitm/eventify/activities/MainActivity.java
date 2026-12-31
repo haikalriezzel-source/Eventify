@@ -102,8 +102,9 @@ public class MainActivity extends AppCompatActivity {
     }
 
     /**
-     * Watches /users/<uid>/role in real time.
-     * If role == "admin", makes nav_manage visible; if demoted while viewing Manage, routes to Home.
+     * Watches /users/<uid>/role in real time to enforce strict Role-Based Access Control (RBAC):
+     *   - Admins see Manage tab (CRUD, Attendees, QR Scanner) and do NOT see Student My Events tab.
+     *   - Students see My Events tab (QR Tickets, Reminders) and do NOT see Admin Manage tab.
      */
     private void observeUserRole(String uid) {
         roleRef = FirebaseHelper.getUserRef(uid).child("role");
@@ -113,11 +114,17 @@ public class MainActivity extends AppCompatActivity {
                 String role = snapshot.getValue(String.class);
                 boolean isAdmin = "admin".equalsIgnoreCase(role);
                 MenuItem manageItem = bottomNavigation.getMenu().findItem(R.id.nav_manage);
+                MenuItem myEventsItem = bottomNavigation.getMenu().findItem(R.id.nav_my_events);
                 if (manageItem != null) {
                     manageItem.setVisible(isAdmin);
                 }
+                if (myEventsItem != null) {
+                    myEventsItem.setVisible(!isAdmin);
+                }
                 if (!isAdmin && currentTabId == R.id.nav_manage) {
                     bottomNavigation.setSelectedItemId(R.id.nav_home);
+                } else if (isAdmin && currentTabId == R.id.nav_my_events) {
+                    bottomNavigation.setSelectedItemId(R.id.nav_manage);
                 }
             }
 

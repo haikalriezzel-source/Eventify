@@ -223,13 +223,14 @@ public class LoginActivity extends AppCompatActivity {
                     String email = fbUser.getEmail() != null ? fbUser.getEmail() : "";
                     String photo = fbUser.getPhotoUrl() != null ? fbUser.getPhotoUrl().toString() : "";
 
+                    // Leave studentId, phone, and faculty blank so the student completes them before registering
                     User newUser = new User(
                             uid,
                             name,
-                            "Not set",
+                            "",
                             email,
                             "",
-                            "UiTM Shah Alam",
+                            "",
                             photo,
                             "student"
                     );

@@ -45,10 +45,13 @@ import com.uitm.eventify.utils.QrUtils;
 import com.uitm.eventify.utils.SampleDataSeeder;
 import com.uitm.eventify.utils.VibrationHelper;
 
+import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Date;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 /**
@@ -73,6 +76,9 @@ public class AdminManageFragment extends Fragment implements AdminEventAdapter.O
     // When scanning from the top "Scan QR" button, null allows verifying any Eventify event ticket.
     @Nullable
     private String expectedEventIdForScan = null;
+
+    // Maps eventId -> Event for events owned by the logged-in Admin (enforces ownership + event-date QR lock)
+    private final Map<String, Event> myManagedEvents = new HashMap<>();
 
     private DatabaseReference eventsRef;
     private ValueEventListener eventsListener;
@@ -145,9 +151,10 @@ public class AdminManageFragment extends Fragment implements AdminEventAdapter.O
         subscribeEvents();
     }
 
-    /** Subscribes to /events in real time so changes appear immediately in the Admin dashboard. */
+    /** Subscribes to /events and shows ONLY events created by the logged-in Admin (createdBy == uid). */
     private void subscribeEvents() {
         pbAdmin.setVisibility(View.VISIBLE);
+        String currentUid = FirebaseHelper.getCurrentUid();
         eventsRef = FirebaseHelper.getEventsRef();
         eventsListener = new ValueEventListener() {
             @Override
@@ -155,13 +162,20 @@ public class AdminManageFragment extends Fragment implements AdminEventAdapter.O
                 if (!isAdded()) return;
                 pbAdmin.setVisibility(View.GONE);
                 List<Event> list = new ArrayList<>();
+                myManagedEvents.clear();
                 for (DataSnapshot child : snapshot.getChildren()) {
                     Event event = child.getValue(Event.class);
                     if (event != null) {
                         if (event.getEventId() == null) {
                             event.setEventId(child.getKey());
                         }
-                        list.add(event);
+                        // Strict ownership: Admins only manage events they created
+                        if (currentUid != null && currentUid.equals(event.getCreatedBy())) {
+                            list.add(event);
+                            if (event.getEventId() != null) {
+                                myManagedEvents.put(event.getEventId(), event);
+                            }
+                        }
                     }
                 }
                 Collections.sort(list, (a, b) -> Long.compare(b.getCreatedAt(), a.getCreatedAt()));
@@ -303,6 +317,20 @@ public class AdminManageFragment extends Fragment implements AdminEventAdapter.O
             return;
         }
 
+        // Ensure the Admin owns the event encoded in this QR ticket
+        Event managedEvent = myManagedEvents.get(parsed.eventId);
+        if (managedEvent == null) {
+            VibrationHelper.vibrateError(getContext());
+            showResultDialog("Access Denied",
+                    "You can only scan attendance QR tickets for events that you created.");
+            return;
+        }
+
+        // Enforce event-date-only check-in (cannot scan before or after the event's date)
+        if (!isEventTodayOrAlert(managedEvent)) {
+            return;
+        }
+
         pbAdmin.setVisibility(View.VISIBLE);
         DatabaseReference regRef = FirebaseHelper.getRegistrationRef(parsed.eventId, parsed.studentUid);
         regRef.addListenerForSingleValueEvent(new ValueEventListener() {
@@ -364,6 +392,34 @@ public class AdminManageFragment extends Fragment implements AdminEventAdapter.O
         });
     }
 
+    /**
+     * Checks whether today's date (YYYY-MM-DD) matches the event's scheduled date.
+     * Blocks scanning before or after the event date with haptic error feedback & an AlertDialog.
+     */
+    private boolean isEventTodayOrAlert(Event event) {
+        if (getContext() == null) return false;
+        String eventDate = event.getDate() != null ? event.getDate().trim() : "";
+        String today = new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date());
+
+        if (eventDate.isEmpty() || today.equals(eventDate)) {
+            return true;
+        }
+
+        VibrationHelper.vibrateError(getContext());
+        if (today.compareTo(eventDate) < 0) {
+            showResultDialog("Check-In Not Open Yet",
+                    "QR attendance scanning for \"" + event.getTitle()
+                            + "\" is only available on the event date (" + eventDate + ").\n\n"
+                            + "Today's date: " + today);
+        } else {
+            showResultDialog("Event Has Ended",
+                    "QR attendance scanning for \"" + event.getTitle()
+                            + "\" closed after the event date (" + eventDate + ").\n\n"
+                            + "Today's date: " + today);
+        }
+        return false;
+    }
+
     private void showResultDialog(String title, String message) {
         if (getContext() == null) return;
         new AlertDialog.Builder(getContext())
@@ -386,6 +442,10 @@ public class AdminManageFragment extends Fragment implements AdminEventAdapter.O
 
     @Override
     public void onScanQrForEvent(Event event) {
+        // Block opening the scanner if today is not the event's date
+        if (!isEventTodayOrAlert(event)) {
+            return;
+        }
         expectedEventIdForScan = event.getEventId();
         showScanSourceDialog();
     }

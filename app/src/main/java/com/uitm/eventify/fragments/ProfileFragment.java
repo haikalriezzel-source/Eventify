@@ -49,6 +49,7 @@ public class ProfileFragment extends Fragment {
     private ImageView ivAvatar;
     private TextView tvName, tvRoleBadge, tvStatJoined, tvStatAttended;
     private TextView tvStudentId, tvEmail, tvFaculty, tvPhone;
+    private View cardProfileStats;
     private ProgressBar pbProfile;
     private MaterialButton btnEditProfile, btnLogout;
 
@@ -78,6 +79,7 @@ public class ProfileFragment extends Fragment {
         tvEmail = view.findViewById(R.id.tvProfileEmail);
         tvFaculty = view.findViewById(R.id.tvProfileFaculty);
         tvPhone = view.findViewById(R.id.tvProfilePhone);
+        cardProfileStats = view.findViewById(R.id.cardProfileStats);
         pbProfile = view.findViewById(R.id.pbProfile);
         btnEditProfile = view.findViewById(R.id.btnEditProfile);
         btnLogout = view.findViewById(R.id.btnLogout);
@@ -128,9 +130,12 @@ public class ProfileFragment extends Fragment {
         if (user.isAdmin()) {
             tvRoleBadge.setText("EVENT ORGANISER (ADMIN)");
             tvRoleBadge.setBackgroundResource(R.drawable.bg_badge_gold);
+            // Hide student-only participation stats card for Admin accounts
+            if (cardProfileStats != null) cardProfileStats.setVisibility(View.GONE);
         } else {
             tvRoleBadge.setText("STUDENT");
             tvRoleBadge.setBackgroundResource(R.drawable.bg_badge_purple);
+            if (cardProfileStats != null) cardProfileStats.setVisibility(View.VISIBLE);
         }
 
         // Load Google profile picture cleanly using Glide, falling back to default vector icon
@@ -216,10 +221,11 @@ public class ProfileFragment extends Fragment {
         TextInputEditText etFaculty = dialogView.findViewById(R.id.etEditFaculty);
         TextInputEditText etPhone = dialogView.findViewById(R.id.etEditPhone);
 
-        // Pre-fill dialog fields with current user profile data
+        // Pre-fill dialog fields with current user profile data (keep blank if placeholder "Not set")
         if (currentUserModel != null) {
             etFullName.setText(currentUserModel.getFullName());
-            etStudentId.setText(currentUserModel.getStudentId());
+            String sid = currentUserModel.getStudentId();
+            etStudentId.setText(sid != null && !"Not set".equalsIgnoreCase(sid.trim()) ? sid : "");
             etFaculty.setText(currentUserModel.getFaculty());
             etPhone.setText(currentUserModel.getPhone());
         }

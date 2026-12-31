@@ -6,6 +6,7 @@ import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Bundle;
 import android.text.TextUtils;
+import android.view.LayoutInflater;
 import android.view.View;
 import android.widget.ImageButton;
 import android.widget.ImageView;
@@ -30,6 +31,7 @@ import com.google.android.gms.maps.SupportMapFragment;
 import com.google.android.gms.maps.model.LatLng;
 import com.google.android.gms.maps.model.MarkerOptions;
 import com.google.android.material.button.MaterialButton;
+import com.google.android.material.textfield.TextInputEditText;
 import com.google.firebase.database.DataSnapshot;
 import com.google.firebase.database.DatabaseError;
 import com.google.firebase.database.DatabaseReference;
@@ -47,7 +49,11 @@ import com.uitm.eventify.utils.NetworkUtils;
 import com.uitm.eventify.utils.QrUtils;
 import com.uitm.eventify.utils.WeatherUtils;
 
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -89,6 +95,7 @@ public class EventDetailActivity extends AppCompatActivity implements OnMapReady
     private String currentUid;
     private Event currentEvent;
     private Registration currentRegistration;
+    private boolean isAdminUser = false;
     private GoogleMap googleMap;
 
     private DatabaseReference eventRef;
@@ -163,9 +170,27 @@ public class EventDetailActivity extends AppCompatActivity implements OnMapReady
             mapFragment.getMapAsync(this);
         }
 
-        // Subscribe to real-time event data and user's own registration status
+        // Subscribe to real-time event data, user role (RBAC), and registration status
+        observeUserRole();
         observeEvent();
         observeMyRegistration();
+    }
+
+    /** Checks /users/<uid>/role so Admins cannot register as students and instead see Admin actions. */
+    private void observeUserRole() {
+        FirebaseHelper.getUserRef(currentUid).child("role")
+                .addListenerForSingleValueEvent(new ValueEventListener() {
+                    @Override
+                    public void onDataChange(@NonNull DataSnapshot snapshot) {
+                        String role = snapshot.getValue(String.class);
+                        isAdminUser = "admin".equalsIgnoreCase(role);
+                        updateActionButtons();
+                    }
+
+                    @Override
+                    public void onCancelled(@NonNull DatabaseError error) {
+                    }
+                });
     }
 
     /** Subscribes to /events/<eventId> so capacity counts and details stay live. */
@@ -352,6 +377,24 @@ public class EventDetailActivity extends AppCompatActivity implements OnMapReady
     private void updateActionButtons() {
         if (currentEvent == null) return;
 
+        // Strict Admin RBAC: Admins only manage attendees for events they created
+        if (isAdminUser) {
+            btnViewQr.setVisibility(View.GONE);
+            boolean isOwner = currentUid != null && currentUid.equals(currentEvent.getCreatedBy());
+            if (isOwner) {
+                btnRegisterAction.setText("View Attendees (Your Event)");
+                btnRegisterAction.setEnabled(true);
+                btnRegisterAction.setBackgroundTintList(
+                        ContextCompat.getColorStateList(this, R.color.uitm_purple));
+            } else {
+                btnRegisterAction.setText("Managed by Another Organiser");
+                btnRegisterAction.setEnabled(false);
+                btnRegisterAction.setBackgroundTintList(
+                        ContextCompat.getColorStateList(this, R.color.text_muted));
+            }
+            return;
+        }
+
         if (currentRegistration != null) {
             btnViewQr.setVisibility(View.VISIBLE);
             if (currentRegistration.isAttended()) {
@@ -381,9 +424,19 @@ public class EventDetailActivity extends AppCompatActivity implements OnMapReady
         }
     }
 
-    /** Dispatches either Registration or Confirmation-protected Cancellation. */
+    /** Dispatches Admin Attendee view, or Student Registration / Cancellation. */
     private void handleRegisterOrCancel() {
         if (currentEvent == null) return;
+
+        // Admins open the Attendee List instead of registering as participants
+        if (isAdminUser) {
+            Intent intent = new Intent(this, AttendeeListActivity.class);
+            intent.putExtra(AttendeeListActivity.EXTRA_EVENT_ID, eventId);
+            intent.putExtra(AttendeeListActivity.EXTRA_EVENT_TITLE, currentEvent.getTitle());
+            startActivity(intent);
+            return;
+        }
+
         if (!NetworkUtils.requireNetworkOrToast(this)) return;
 
         if (currentRegistration != null) {
@@ -417,10 +470,18 @@ public class EventDetailActivity extends AppCompatActivity implements OnMapReady
             @Override
             public void onDataChange(@NonNull DataSnapshot snapshot) {
                 User user = snapshot.getValue(User.class);
-                String studentName = (user != null && !TextUtils.isEmpty(user.getFullName()))
-                        ? user.getFullName() : "UiTM Student";
-                String studentId = (user != null && !TextUtils.isEmpty(user.getStudentId()))
-                        ? user.getStudentId() : "N/A";
+
+                // Require a complete student profile (Full Name, Student ID, Faculty, Phone) before registering
+                List<String> missingFields = getMissingProfileFields(user);
+                if (!missingFields.isEmpty()) {
+                    pbDetail.setVisibility(View.GONE);
+                    btnRegisterAction.setEnabled(true);
+                    showIncompleteProfileDialog(user, missingFields);
+                    return;
+                }
+
+                String studentName = user.getFullName().trim();
+                String studentId = user.getStudentId().trim();
 
                 String regId = FirebaseHelper.getEventRegistrationsRef(eventId).push().getKey();
                 if (regId == null) regId = "REG_" + System.currentTimeMillis();
@@ -491,6 +552,108 @@ public class EventDetailActivity extends AppCompatActivity implements OnMapReady
                 btnRegisterAction.setEnabled(true);
             }
         });
+    }
+
+    /** Returns true if a profile field is empty or holds a legacy placeholder like "Not set". */
+    private boolean isBlankOrPlaceholder(@Nullable String value) {
+        if (value == null) return true;
+        String trimmed = value.trim();
+        return trimmed.isEmpty()
+                || trimmed.equalsIgnoreCase("Not set")
+                || trimmed.equalsIgnoreCase("N/A")
+                || trimmed.equals("-");
+    }
+
+    /** Returns a list of required profile fields that are still blank for the student. */
+    private List<String> getMissingProfileFields(@Nullable User user) {
+        List<String> missing = new ArrayList<>();
+        if (user == null || isBlankOrPlaceholder(user.getFullName())) {
+            missing.add("Full Name");
+        }
+        if (user == null || isBlankOrPlaceholder(user.getStudentId())) {
+            missing.add("UiTM Student ID");
+        }
+        if (user == null || isBlankOrPlaceholder(user.getFaculty())) {
+            missing.add("Faculty");
+        }
+        if (user == null || isBlankOrPlaceholder(user.getPhone())) {
+            missing.add("Phone Number");
+        }
+        return missing;
+    }
+
+    /** Prompts the student to complete missing profile details before registering for an event. */
+    private void showIncompleteProfileDialog(@Nullable User user, List<String> missingFields) {
+        if (isFinishing()) return;
+        String missingText = TextUtils.join(", ", missingFields);
+        new AlertDialog.Builder(this)
+                .setTitle("Complete Your Profile First")
+                .setMessage("Please complete your student profile before registering for campus events.\n\nMissing: " + missingText)
+                .setNegativeButton(R.string.cancel, null)
+                .setPositiveButton("Complete Profile", (d, which) -> showCompleteProfileDialog(user))
+                .show();
+    }
+
+    /** Opens an inline profile completion dialog (reusing dialog_edit_profile.xml) and validates all 4 fields. */
+    private void showCompleteProfileDialog(@Nullable User user) {
+        View dialogView = LayoutInflater.from(this).inflate(R.layout.dialog_edit_profile, null);
+        TextInputEditText etFullName = dialogView.findViewById(R.id.etEditFullName);
+        TextInputEditText etStudentId = dialogView.findViewById(R.id.etEditStudentId);
+        TextInputEditText etFaculty = dialogView.findViewById(R.id.etEditFaculty);
+        TextInputEditText etPhone = dialogView.findViewById(R.id.etEditPhone);
+
+        if (user != null) {
+            if (!isBlankOrPlaceholder(user.getFullName())) etFullName.setText(user.getFullName());
+            if (!isBlankOrPlaceholder(user.getStudentId())) etStudentId.setText(user.getStudentId());
+            if (!isBlankOrPlaceholder(user.getFaculty())) etFaculty.setText(user.getFaculty());
+            if (!isBlankOrPlaceholder(user.getPhone())) etPhone.setText(user.getPhone());
+        }
+
+        AlertDialog dialog = new AlertDialog.Builder(this)
+                .setTitle("Complete Student Profile")
+                .setView(dialogView)
+                .setNegativeButton(R.string.cancel, null)
+                .setPositiveButton("Save & Continue", null)
+                .create();
+
+        dialog.setOnShowListener(d -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+            String fullName = etFullName.getText() != null ? etFullName.getText().toString().trim() : "";
+            String studentId = etStudentId.getText() != null ? etStudentId.getText().toString().trim() : "";
+            String faculty = etFaculty.getText() != null ? etFaculty.getText().toString().trim() : "";
+            String phone = etPhone.getText() != null ? etPhone.getText().toString().trim() : "";
+
+            boolean valid = true;
+            if (TextUtils.isEmpty(fullName)) { etFullName.setError("Full name is required"); valid = false; }
+            else etFullName.setError(null);
+
+            if (TextUtils.isEmpty(studentId)) { etStudentId.setError("UiTM Student ID is required"); valid = false; }
+            else etStudentId.setError(null);
+
+            if (TextUtils.isEmpty(faculty)) { etFaculty.setError("Faculty is required"); valid = false; }
+            else etFaculty.setError(null);
+
+            if (TextUtils.isEmpty(phone)) { etPhone.setError("Phone number is required"); valid = false; }
+            else etPhone.setError(null);
+
+            if (!valid) return;
+            if (!NetworkUtils.requireNetworkOrToast(this)) return;
+
+            Map<String, Object> updates = new HashMap<>();
+            updates.put("fullName", fullName);
+            updates.put("studentId", studentId);
+            updates.put("faculty", faculty);
+            updates.put("phone", phone);
+
+            FirebaseHelper.getUserRef(currentUid).updateChildren(updates)
+                    .addOnSuccessListener(unused -> {
+                        dialog.dismiss();
+                        Toast.makeText(this, "Profile completed! Registering now...", Toast.LENGTH_SHORT).show();
+                        performRegister();
+                    })
+                    .addOnFailureListener(e -> Toast.makeText(this,
+                            "Failed to save profile: " + e.getMessage(), Toast.LENGTH_LONG).show());
+        }));
+        dialog.show();
     }
 
     /** Removes the user's registration records and atomically decrements registeredCount. */

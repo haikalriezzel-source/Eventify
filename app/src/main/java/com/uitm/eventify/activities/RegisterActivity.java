@@ -6,7 +6,6 @@ import android.text.TextUtils;
 import android.util.Patterns;
 import android.view.View;
 import android.widget.ProgressBar;
-import android.widget.RadioGroup;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -22,17 +21,16 @@ import com.uitm.eventify.utils.FirebaseHelper;
 import com.uitm.eventify.utils.NetworkUtils;
 
 /**
- * User Registration Activity (activity_register.xml).
+ * Student Registration Activity (activity_register.xml).
  *
  * Creates a new Firebase Auth email/password account and immediately writes the corresponding
- * User profile node to Firebase Realtime Database at /users/<uid>.
- * Includes a Student / Event Organiser (Admin) role selector so both user roles can be
- * demonstrated smoothly during ICT602 project evaluation.
+ * User profile node to Firebase Realtime Database at /users/<uid> with default role "student".
+ * For security, Event Organiser ("admin") accounts are assigned exclusively from the Firebase
+ * Realtime Database backend (/users/<uid>/role = "admin").
  */
 public class RegisterActivity extends AppCompatActivity {
 
     private TextInputEditText etFullName, etStudentId, etEmail, etPassword, etConfirmPassword;
-    private RadioGroup rgRole;
     private MaterialButton btnRegister;
     private ProgressBar pbRegister;
     private TextView tvGoLogin;
@@ -47,7 +45,6 @@ public class RegisterActivity extends AppCompatActivity {
         etEmail = findViewById(R.id.etRegEmail);
         etPassword = findViewById(R.id.etRegPassword);
         etConfirmPassword = findViewById(R.id.etRegConfirmPassword);
-        rgRole = findViewById(R.id.rgRole);
         btnRegister = findViewById(R.id.btnRegister);
         pbRegister = findViewById(R.id.pbRegister);
         tvGoLogin = findViewById(R.id.tvGoLogin);
@@ -75,7 +72,7 @@ public class RegisterActivity extends AppCompatActivity {
         }
 
         if (TextUtils.isEmpty(studentId)) {
-            etStudentId.setError("UiTM Student / Staff ID is required");
+            etStudentId.setError("UiTM Student ID is required");
             valid = false;
         } else {
             etStudentId.setError(null);
@@ -124,8 +121,8 @@ public class RegisterActivity extends AppCompatActivity {
         }
         if (!NetworkUtils.requireNetworkOrToast(this)) return;
 
-        // 3. Determine selected role ("student" or "admin")
-        String role = (rgRole.getCheckedRadioButtonId() == R.id.rbAdmin) ? "admin" : "student";
+        // 3. Always assign "student" role on self-registration (Admins are promoted in Firebase Console)
+        String role = "student";
 
         setLoading(true);
         // 4. Create account in Firebase Authentication

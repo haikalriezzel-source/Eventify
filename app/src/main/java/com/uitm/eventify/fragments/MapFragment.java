@@ -6,6 +6,7 @@ import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.location.Address;
 import android.location.Geocoder;
+import android.location.Location;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -26,6 +27,9 @@ import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 
+import com.google.android.gms.location.FusedLocationProviderClient;
+import com.google.android.gms.location.LocationServices;
+import com.google.android.gms.location.Priority;
 import com.google.android.gms.maps.CameraUpdateFactory;
 import com.google.android.gms.maps.GoogleMap;
 import com.google.android.gms.maps.OnMapReadyCallback;
@@ -68,6 +72,7 @@ public class MapFragment extends Fragment implements OnMapReadyCallback {
     private TextView tvMapSubtitle;
     private EditText etMapSearch;
     private Marker searchMarker;
+    private Location userLocation;
     private int currentMapType = GoogleMap.MAP_TYPE_NORMAL;
     private final List<Event> eventList = new ArrayList<>();
     private final ExecutorService geocoderExecutor = Executors.newSingleThreadExecutor();
@@ -140,6 +145,21 @@ public class MapFragment extends Fragment implements OnMapReadyCallback {
 
         recenterOnCampus();
         requestLocationAndEnableLayer();
+
+        // Refresh live distance in the pin's info window whenever the user taps any event marker
+        googleMap.setOnMarkerClickListener(marker -> {
+            Object tag = marker.getTag();
+            if (tag instanceof String && userLocation != null) {
+                for (Event event : eventList) {
+                    if (tag.equals(event.getEventId())) {
+                        marker.setSnippet(buildMarkerSnippet(event));
+                        break;
+                    }
+                }
+            }
+            // Return false so Google Maps still centers the pin and opens its info window
+            return false;
+        });
 
         // Tapping a pin's pop-up info bubble navigates directly to EventDetailActivity
         googleMap.setOnInfoWindowClickListener(marker -> {
@@ -241,10 +261,16 @@ public class MapFragment extends Fragment implements OnMapReadyCallback {
         if (searchMarker != null) {
             searchMarker.remove();
         }
+        String searchSnippet = "Searched location";
+        if (userLocation != null) {
+            searchSnippet = LocationUtils.formatDistance(
+                    userLocation.getLatitude(), userLocation.getLongitude(),
+                    latLng.latitude, latLng.longitude);
+        }
         searchMarker = googleMap.addMarker(new MarkerOptions()
                 .position(latLng)
                 .title(title)
-                .snippet("Searched location")
+                .snippet(searchSnippet)
                 .icon(BitmapDescriptorFactory.defaultMarker(BitmapDescriptorFactory.HUE_YELLOW)));
         if (searchMarker != null) {
             searchMarker.showInfoWindow();
@@ -272,15 +298,48 @@ public class MapFragment extends Fragment implements OnMapReadyCallback {
         }
     }
 
-    /** Turns on Google Maps' built-in live blue dot and "My Location" button. */
+    /** Turns on Google Maps' built-in live blue dot and fetches user's GPS location for pin distances. */
     private void enableUserLocationLayer() {
         if (googleMap == null || getContext() == null) return;
         if (ContextCompat.checkSelfPermission(getContext(), Manifest.permission.ACCESS_FINE_LOCATION)
                 == PackageManager.PERMISSION_GRANTED) {
             try {
                 googleMap.setMyLocationEnabled(true);
+                fetchUserLocation();
             } catch (SecurityException ignored) {
             }
+        }
+    }
+
+    /**
+     * Fetches the user's current GPS coordinates via FusedLocationProviderClient so tapped
+     * event pins display live distance (e.g., "DATC • 450 m away • 2026-12-23 (12:00)").
+     */
+    private void fetchUserLocation() {
+        if (getContext() == null) return;
+        if (ContextCompat.checkSelfPermission(getContext(), Manifest.permission.ACCESS_FINE_LOCATION)
+                != PackageManager.PERMISSION_GRANTED) {
+            return;
+        }
+        try {
+            FusedLocationProviderClient client = LocationServices.getFusedLocationProviderClient(getContext());
+            // Request a fresh location fix first; fall back to cached last location if unavailable
+            client.getCurrentLocation(Priority.PRIORITY_BALANCED_POWER_ACCURACY, null)
+                    .addOnSuccessListener(location -> {
+                        if (!isAdded()) return;
+                        if (location != null) {
+                            userLocation = location;
+                            renderEventMarkers();
+                        } else {
+                            client.getLastLocation().addOnSuccessListener(lastLoc -> {
+                                if (isAdded() && lastLoc != null) {
+                                    userLocation = lastLoc;
+                                    renderEventMarkers();
+                                }
+                            });
+                        }
+                    });
+        } catch (SecurityException ignored) {
         }
     }
 
@@ -324,8 +383,7 @@ public class MapFragment extends Fragment implements OnMapReadyCallback {
 
             LatLng pos = new LatLng(event.getLatitude(), event.getLongitude());
             float hue = getCategoryHue(event.getCategory());
-            String snippet = String.format(Locale.getDefault(), "%s • %s (%s)",
-                    event.getVenueName(), event.getDate(), event.getTime());
+            String snippet = buildMarkerSnippet(event);
 
             Marker marker = googleMap.addMarker(new MarkerOptions()
                     .position(pos)
@@ -337,6 +395,19 @@ public class MapFragment extends Fragment implements OnMapReadyCallback {
                 marker.setTag(event.getEventId());
             }
         }
+    }
+
+    /** Formats the marker info window snippet with live GPS distance when user location is known. */
+    private String buildMarkerSnippet(Event event) {
+        if (userLocation != null) {
+            String dist = LocationUtils.formatDistance(
+                    userLocation.getLatitude(), userLocation.getLongitude(),
+                    event.getLatitude(), event.getLongitude());
+            return String.format(Locale.getDefault(), "%s • %s • %s (%s)",
+                    event.getVenueName(), dist, event.getDate(), event.getTime());
+        }
+        return String.format(Locale.getDefault(), "%s • %s (%s)",
+                event.getVenueName(), event.getDate(), event.getTime());
     }
 
     /** Maps each event category to a distinct Google Maps marker pin hue color. */

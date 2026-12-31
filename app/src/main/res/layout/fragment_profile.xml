@@ -62,8 +62,9 @@
                 android:textStyle="bold" />
         </LinearLayout>
 
-        <!-- Stats Card -->
+        <!-- Stats Card (Visible for Students only) -->
         <androidx.cardview.widget.CardView
+            android:id="@+id/cardProfileStats"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginHorizontal="16dp"

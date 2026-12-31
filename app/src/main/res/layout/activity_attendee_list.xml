@@ -122,6 +122,39 @@
         </LinearLayout>
     </androidx.cardview.widget.CardView>
 
+    <!-- Status Filter Chips (All / Attended / Registered) -->
+    <com.google.android.material.chip.ChipGroup
+        android:id="@+id/chipGroupAttendeeFilter"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingHorizontal="14dp"
+        android:paddingBottom="8dp"
+        app:selectionRequired="true"
+        app:singleSelection="true">
+
+        <com.google.android.material.chip.Chip
+            android:id="@+id/chipAttendeeAll"
+            style="@style/EventifyChip"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:checked="true"
+            android:text="All" />
+
+        <com.google.android.material.chip.Chip
+            android:id="@+id/chipAttendeeAttended"
+            style="@style/EventifyChip"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Attended" />
+
+        <com.google.android.material.chip.Chip
+            android:id="@+id/chipAttendeeRegistered"
+            style="@style/EventifyChip"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Registered" />
+    </com.google.android.material.chip.ChipGroup>
+
     <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
